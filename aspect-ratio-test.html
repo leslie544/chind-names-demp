@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片比例测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 30px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: #f9f9f9;
+        }
+        .ratio-comparison {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .ratio-box {
+            border: 2px solid #007bff;
+            padding: 10px;
+            text-align: center;
+            background: white;
+        }
+        .ratio-box img {
+            max-width: 200px;
+            height: auto;
+        }
+        textarea {
+            width: 100%;
+            height: 100px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>图片比例和尺寸测试</h1>
+
+    <div class="test-section">
+        <h2>测试不同宽高比的显示效果</h2>
+        <p>模拟不同比例的图片在网页中的显示效果：</p>
+
+        <div class="ratio-comparison">
+            <div class="ratio-box">
+                <h4>1:1 (正方形)</h4>
+                <div style="width: 200px; height: 200px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; margin: 10px 0;">
+                    <span>1:1</span>
+                </div>
+                <p>适合头像、图标</p>
+            </div>
+
+            <div class="ratio-box">
+                <h4>4:5 (0.8)</h4>
+                <div style="width: 200px; height: 250px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; margin: 10px 0;">
+                    <span>4:5</span>
+                </div>
+                <p>适合竖版海报</p>
+            </div>
+
+            <div class="ratio-box">
+                <h4>2:3 (0.67)</h4>
+                <div style="width: 200px; height: 300px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; margin: 10px 0;">
+                    <span>2:3</span>
+                </div>
+                <p>适合6寸照片</p>
+            </div>
+
+            <div class="ratio-box">
+                <h4>3:4 (0.75)</h3>
+                <div style="width: 200px; height: 267px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; margin: 10px 0;">
+                    <span>3:4</span>
+                </div>
+                <p>适合竖版内容</p>
+            </div>
+
+            <div class="ratio-box">
+                <h4>9:16 (0.56)</h3>
+                <div style="width: 200px; height: 356px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; margin: 10px 0;">
+                    <span>9:16</span>
+                </div>
+                <p>适合手机屏幕</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>API 参数测试</h2>
+        <label>API Key:</label>
+        <input type="text" id="apiKey" style="width: 100%; margin: 10px 0; padding: 8px;">
+
+        <label>选择宽高比:</label>
+        <select id="aspectRatio" style="width: 100%; margin: 10px 0; padding: 8px;">
+            <option value="4:5">4:5 (推荐)</option>
+            <option value="2:3">2:3</option>
+            <option value="3:4">3:4</option>
+            <option value="9:16">9:16</option>
+            <option value="auto">auto</option>
+        </select>
+
+        <label>分辨率:</label>
+        <select id="resolution" style="width: 100%; margin: 10px 0; padding: 8px;">
+            <option value="4K">4K</option>
+            <option value="2K">2K</option>
+            <option value="1K">1K</option>
+        </select>
+
+        <button onclick="generateTestImage()">生成测试图片</button>
+        <button onclick="generateComparison()">生成对比图片</button>
+    </div>
+
+    <div id="testResults"></div>
+
+    <script src="js/api.js"></script>
+    <script>
+        const testPrompt = `儿童识字小报：简洁清晰的设计，包含标题区域、主图区域和词汇标注区域。适合5-9岁儿童学习，色彩鲜艳，字体清晰。`;
+
+        async function generateTestImage() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const aspectRatio = document.getElementById('aspectRatio').value;
+            const resolution = document.getElementById('resolution').value;
+            const results = document.getElementById('testResults');
+
+            if (!apiKey) {
+                alert('请输入 API Key');
+                return;
+            }
+
+            results.innerHTML = '<div style="text-align: center; padding: 20px;">正在生成图片...</div>';
+
+            try {
+                const api = new NanoBananaAPI(apiKey);
+                console.log('使用参数:', { aspectRatio, resolution });
+
+                const result = await api.generateImage(testPrompt, {
+                    aspectRatio: aspectRatio,
+                    resolution: resolution,
+                    onProgress: (progress) => {
+                        console.log('进度:', progress);
+                    }
+                });
+
+                if (result.success) {
+                    results.innerHTML = `
+                        <div class="test-section">
+                            <h3>生成成功！</h3>
+                            <p><strong>参数:</strong> 宽高比=${aspectRatio}, 分辨率=${resolution}</p>
+                            <div style="text-align: center; padding: 20px; border: 2px solid #007bff; background: white;">
+                                <img src="${result.imageUrl}" style="max-width: 100%; height: auto;"
+                                     onload="console.log('图片尺寸:', this.naturalWidth + 'x' + this.naturalHeight)">
+                                <p>实际尺寸: <span id="imgDimensions">加载中...</span></p>
+                            </div>
+                            <p><a href="${result.imageUrl}" target="_blank">在新窗口查看原图</a></p>
+                        </div>
+                    `;
+
+                    // 更新尺寸信息
+                    const img = new Image();
+                    img.onload = function() {
+                        document.getElementById('imgDimensions').textContent =
+                            `${this.naturalWidth} x ${this.naturalHeight} px (宽高比: ${(this.naturalWidth/this.naturalHeight).toFixed(2)})`;
+                    };
+                    img.src = result.imageUrl;
+                } else {
+                    results.innerHTML = `
+                        <div class="test-section" style="border-color: red; background: #fff5f5;">
+                            <h3>生成失败</h3>
+                            <p>错误: ${result.error}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('错误:', error);
+                results.innerHTML = `
+                    <div class="test-section" style="border-color: red; background: #fff5f5;">
+                        <h3>出错</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function generateComparison() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const results = document.getElementById('testResults');
+
+            if (!apiKey) {
+                alert('请输入 API Key');
+                return;
+            }
+
+            results.innerHTML = '<div style="text-align: center; padding: 20px;">正在生成对比图片，请稍候...</div>';
+
+            const ratios = ['4:5', '2:3', '3:4', '9:16'];
+            const api = new NanoBananaAPI(apiKey);
+            const resultsHTML = ['<h3>不同宽高比对比</h3><div style="display: flex; flex-wrap: wrap; gap: 20px; justify-content: center;">'];
+
+            for (const ratio of ratios) {
+                try {
+                    const result = await api.generateImage(testPrompt + ` 宽高比${ratio}`, {
+                        aspectRatio: ratio,
+                        resolution: '2K'
+                    });
+
+                    if (result.success) {
+                        resultsHTML.push(`
+                            <div style="text-align: center; border: 1px solid #ddd; padding: 10px; background: white;">
+                                <h4>${ratio}</h4>
+                                <img src="${result.imageUrl}" style="width: 200px; height: auto;"
+                                     onload="console.log('${ratio} 尺寸:', this.naturalWidth + 'x' + this.naturalHeight)">
+                                <p><small>查看原图: <a href="${result.imageUrl}" target="_blank">链接</a></small></p>
+                            </div>
+                        `);
+                    }
+                } catch (error) {
+                    console.error(`生成 ${ratio} 失败:`, error);
+                }
+
+                // 避免请求过快
+                await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+
+            resultsHTML.push('</div>');
+            results.innerHTML = resultsHTML.join('');
+        }
+    </script>
+</body>
+</html>

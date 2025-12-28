@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简单 API 测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .box {
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .error {
+            color: red;
+            background: #ffebee;
+        }
+        .success {
+            color: green;
+            background: #e8f5e9;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        #result {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>简单 API 测试</h1>
+
+    <div class="box">
+        <h3>1. 输入信息</h3>
+        <label>API Key:</label>
+        <input type="text" id="apiKey" placeholder="输入你的 Nano Banana Pro API Key">
+
+        <label>主题:</label>
+        <input type="text" id="theme" placeholder="例如：超市" value="超市">
+
+        <label>标题:</label>
+        <input type="text" id="title" placeholder="例如：快乐超市" value="快乐超市">
+
+        <button onclick="startTest()">开始测试</button>
+    </div>
+
+    <div id="result"></div>
+
+    <script src="js/vocabulary.js"></script>
+    <script src="js/prompt.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        async function startTest() {
+            const resultDiv = document.getElementById('result');
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const theme = document.getElementById('theme').value;
+            const title = document.getElementById('title').value;
+
+            if (!apiKey) {
+                alert('请输入 API Key');
+                return;
+            }
+
+            resultDiv.innerHTML = '<div class="box">测试开始...</div>';
+
+            try {
+                // 步骤 1: 生成提示词
+                resultDiv.innerHTML += '<div class="box">步骤 1: 生成提示词...</div>';
+
+                const generator = new PromptGenerator();
+                const prompt = generator.generatePrompt(theme, title);
+
+                resultDiv.innerHTML += `<div class="box success">✓ 提示词生成成功 (长度: ${prompt.length} 字符)</div>`;
+
+                // 步骤 2: 创建 API 任务
+                resultDiv.innerHTML += '<div class="box">步骤 2: 创建生成任务...</div>';
+
+                const api = new NanoBananaAPI(apiKey);
+
+                // 使用较短的提示词进行测试
+                const shortPrompt = `儿童识字画：${theme}主题，包含${title}标题，5-9岁儿童学习用，卡通风格，清晰标注汉字和拼音。`;
+
+                console.log('使用的提示词:', shortPrompt);
+
+                const taskId = await api.createTask(shortPrompt);
+
+                resultDiv.innerHTML += `<div class="box success">✓ 任务创建成功，ID: ${taskId}</div>`;
+
+                // 步骤 3: 轮询结果
+                resultDiv.innerHTML += '<div class="box">步骤 3: 等待生成结果...</div>';
+
+                const taskResult = await api.pollTask(taskId, {
+                    interval: 3000, // 每3秒查询一次
+                    timeout: 120000, // 2分钟超时
+                    onProgress: (progress) => {
+                        console.log('进度:', progress);
+                    }
+                });
+
+                if (taskResult.state === 'success') {
+                    resultDiv.innerHTML += '<div class="box success">✓ 生成成功！</div>';
+
+                    if (taskResult.result && taskResult.result.resultUrls && taskResult.result.resultUrls.length > 0) {
+                        const imageUrl = taskResult.result.resultUrls[0];
+                        resultDiv.innerHTML += `
+                            <div class="box success">
+                                <img src="${imageUrl}" alt="生成的图片" style="max-width: 100%;">
+                                <p><a href="${imageUrl}" target="_blank">在新窗口打开图片</a></p>
+                            </div>
+                        `;
+                    } else {
+                        resultDiv.innerHTML += '<div class="box error">✗ 成功但未获取到图片URL</div>';
+                    }
+                } else {
+                    resultDiv.innerHTML += `
+                        <div class="box error">
+                            ✗ 生成失败<br>
+                            状态: ${taskResult.state}<br>
+                            错误: ${taskResult.failMsg || '未知错误'}
+                        </div>
+                    `;
+                }
+
+            } catch (error) {
+                console.error('测试出错:', error);
+                resultDiv.innerHTML += `
+                    <div class="box error">
+                        ✗ 测试失败<br>
+                        错误: ${error.message}<br>
+                        错误类型: ${error.constructor.name}<br>
+                        错误码: ${error.code || 'N/A'}
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API 测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        textarea {
+            height: 200px;
+            resize: vertical;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: #f9f9f9;
+        }
+        .error {
+            color: #dc3545;
+        }
+        .success {
+            color: #28a745;
+        }
+        img {
+            max-width: 100%;
+            height: auto;
+            margin-top: 10px;
+        }
+        .logs {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 10px;
+            margin-top: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <h1> Nano Banana Pro API 测试</h1>
+
+    <div class="form-group">
+        <label for="api-key">API Key:</label>
+        <input type="text" id="api-key" placeholder="输入你的 API Key">
+    </div>
+
+    <div class="form-group">
+        <label for="prompt">Prompt:</label>
+        <textarea id="prompt" placeholder="输入提示词">请生成一张儿童识字小报《超市》，竖版 A4，学习小报版式，适合 5–9 岁孩子 认字与看图识物。</textarea>
+    </div>
+
+    <button id="test-btn">测试 API 调用</button>
+    <button id="clear-logs-btn">清除日志</button>
+
+    <div id="result" class="result" style="display: none;">
+        <h3>结果:</h3>
+        <div id="result-content"></div>
+    </div>
+
+    <h3>控制台日志:</h3>
+    <div id="logs" class="logs">
+        日志将显示在这里...
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        // 捕获控制台输出
+        const logs = document.getElementById('logs');
+        const originalLog = console.log;
+        const originalError = console.error;
+        const originalWarn = console.warn;
+
+        function addLog(type, ...args) {
+            const timestamp = new Date().toLocaleTimeString();
+            const message = args.map(arg =>
+                typeof arg === 'object' ? JSON.stringify(arg, null, 2) : String(arg)
+            ).join(' ');
+
+            logs.innerHTML += `<div style="color: ${type === 'error' ? 'red' : type === 'warn' ? 'orange' : 'black'}">
+                [${timestamp}] ${type.toUpperCase()}: ${message}
+            </div>`;
+            logs.scrollTop = logs.scrollHeight;
+        }
+
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            addLog('log', ...args);
+        };
+
+        console.error = function(...args) {
+            originalError.apply(console, args);
+            addLog('error', ...args);
+        };
+
+        console.warn = function(...args) {
+            originalWarn.apply(console, args);
+            addLog('warn', ...args);
+        };
+
+        // 测试功能
+        document.getElementById('test-btn').addEventListener('click', async function() {
+            const apiKey = document.getElementById('api-key').value.trim();
+            const prompt = document.getElementById('prompt').value.trim();
+            const resultDiv = document.getElementById('result');
+            const resultContent = document.getElementById('result-content');
+
+            if (!apiKey) {
+                alert('请输入 API Key');
+                return;
+            }
+
+            if (!prompt) {
+                alert('请输入提示词');
+                return;
+            }
+
+            this.disabled = true;
+            this.textContent = '正在生成...';
+
+            try {
+                console.log('开始测试 API 调用');
+                const api = new NanoBananaAPI(apiKey);
+
+                console.log('创建生成任务...');
+                const result = await api.generateImage(prompt, {
+                    onProgress: (progress) => {
+                        console.log('进度:', progress);
+                    }
+                });
+
+                console.log('生成结果:', result);
+
+                if (result.success) {
+                    resultContent.innerHTML = `
+                        <div class="success">
+                            <p>✅ 生成成功!</p>
+                            <p>任务ID: ${result.taskId}</p>
+                            <p>耗时: ${result.costTime}ms</p>
+                            <img src="${result.imageUrl}" alt="生成的图片">
+                            <p><a href="${result.imageUrl}" target="_blank">在新标签页打开图片</a></p>
+                        </div>
+                    `;
+                } else {
+                    resultContent.innerHTML = `
+                        <div class="error">
+                            <p>❌ 生成失败!</p>
+                            <p>错误: ${result.error}</p>
+                            <p>错误码: ${result.code}</p>
+                        </div>
+                    `;
+                }
+
+                resultDiv.style.display = 'block';
+            } catch (error) {
+                console.error('测试失败:', error);
+                resultContent.innerHTML = `
+                    <div class="error">
+                        <p>❌ 测试失败!</p>
+                        <p>错误: ${error.message}</p>
+                    </div>
+                `;
+                resultDiv.style.display = 'block';
+            } finally {
+                this.disabled = false;
+                this.textContent = '测试 API 调用';
+            }
+        });
+
+        // 清除日志
+        document.getElementById('clear-logs-btn').addEventListener('click', function() {
+            logs.innerHTML = '日志已清除...';
+        });
+    </script>
+</body>
+</html>

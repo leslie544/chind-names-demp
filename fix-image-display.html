@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片显示修复测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin: 30px 0;
+            padding: 20px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            background: #f9f9f9;
+        }
+        .section h2 {
+            margin-top: 0;
+            color: #007bff;
+        }
+        .image-wrapper {
+            text-align: center;
+            margin: 20px 0;
+        }
+        .image-container {
+            display: inline-block;
+            border: 2px solid #007bff;
+            background: white;
+            padding: 10px;
+            margin: 10px;
+            max-width: 100%;
+            overflow: auto;
+        }
+        .image-container img {
+            max-width: 100%;
+            height: auto;
+            display: block;
+        }
+        .fullscreen-container {
+            position: relative;
+            width: 100%;
+            min-height: 600px;
+            border: 2px solid green;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: auto;
+            margin: 20px 0;
+        }
+        .fullscreen-container img {
+            max-width: none;
+            max-height: none;
+            width: auto;
+            height: auto;
+        }
+        .scroll-hint {
+            background: #e3f2fd;
+            border: 1px solid #2196f3;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            color: #1976d2;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            margin: 10px 0;
+        }
+        .controls {
+            background: #fff;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>图片显示修复测试页面</h1>
+
+    <div class="section">
+        <h2>1. 输入测试图片 URL</h2>
+        <div class="controls">
+            <label>图片 URL:</label>
+            <input type="text" id="imageUrl" placeholder="粘贴生成的识字小报图片 URL">
+            <button onclick="loadImage()">加载图片</button>
+            <button onclick="loadSampleImage()">使用示例图片</button>
+        </div>
+    </div>
+
+    <div id="results"></div>
+
+    <script>
+        // 示例图片 URL (使用占位图服务)
+        const sampleUrls = [
+            'https://via.placeholder.com/800x1200/4CAF50/FFFFFF?text=识字小报示例+%28800x1200%29',
+            'https://via.placeholder.com/1000x1500/2196F3/FFFFFF?text=识字小报示例+%281000x1500%29'
+        ];
+
+        function loadImage() {
+            const url = document.getElementById('imageUrl').value.trim();
+            if (!url) {
+                alert('请输入图片 URL');
+                return;
+            }
+            displayImage(url);
+        }
+
+        function loadSampleImage() {
+            const url = sampleUrls[Math.floor(Math.random() * sampleUrls.length)];
+            document.getElementById('imageUrl').value = url;
+            displayImage(url);
+        }
+
+        function displayImage(url) {
+            const results = document.getElementById('results');
+
+            results.innerHTML = `
+                <div class="section">
+                    <h2>2. 显示效果测试</h2>
+
+                    <div class="scroll-hint">
+                        💡 <strong>提示：</strong>如果图片显示不全，请尝试横向滚动或使用全屏查看
+                    </div>
+
+                    <h3>方式一：自适应宽度（推荐）</h3>
+                    <div class="image-wrapper">
+                        <div class="image-container">
+                            <img src="${url}" alt="识字小报"
+                                 onload="showImageInfo(this, 'info1')">
+                            <div id="info1"></div>
+                        </div>
+                    </div>
+
+                    <h3>方式二：横向滚动查看完整图片</h3>
+                    <div class="fullscreen-container">
+                        <img src="${url}" alt="完整尺寸识字小报"
+                             onload="showImageInfo(this, 'info2')">
+                        <div id="info2" style="position: absolute; top: 10px; left: 10px;
+                                     background: rgba(0,0,0,0.7); color: white; padding: 5px 10px;
+                                     border-radius: 5px; font-size: 12px;">
+                        </div>
+                    </div>
+
+                    <h3>方式三：新窗口查看（原始尺寸）</h3>
+                    <div style="text-align: center;">
+                        <button onclick="window.open('${url}', '_blank')">
+                            🔗 在新窗口打开图片
+                        </button>
+                        <button onclick="downloadImage('${url}')">
+                            ⬇️ 下载图片
+                        </button>
+                    </div>
+
+                    <div class="scroll-hint">
+                        <strong>使用建议：</strong><br>
+                        1. 如果在方式一中图片显示不全，请使用方式二的横向滚动查看<br>
+                        2. 方式三会打开原始尺寸的图片，适合保存或打印<br>
+                        3. 识字小报通常是竖版设计，建议竖屏查看效果更佳
+                    </div>
+                </div>
+            `;
+        }
+
+        function showImageInfo(img, infoId) {
+            const info = document.getElementById(infoId);
+            if (info) {
+                const ratio = (img.naturalWidth / img.naturalHeight).toFixed(2);
+                const sizeMB = (img.naturalWidth * img.naturalHeight * 4 / 1024 / 1024).toFixed(2);
+                info.innerHTML = `
+                    尺寸: ${img.naturalWidth} × ${img.naturalHeight} px |
+                    宽高比: ${ratio} |
+                    约占: ${sizeMB} MB
+                `;
+            }
+        }
+
+        function downloadImage(url) {
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = '识字小报.png';
+            link.target = '_blank';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 从 URL 参数加载图片
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const imageUrl = urlParams.get('url');
+            if (imageUrl) {
+                document.getElementById('imageUrl').value = decodeURIComponent(imageUrl);
+                displayImage(imageUrl);
+            }
+        };
+    </script>
+</body>
+</html>

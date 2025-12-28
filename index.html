@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>儿童识字小报生成器</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🎨 儿童识字小报生成器</h1>
+            <p class="subtitle">让学习变得更有趣！生成适合5-9岁儿童的识字小报</p>
+        </header>
+
+        <main class="main-content">
+            <!-- 输入区域 -->
+            <section class="input-section">
+                <h2>📝 创建你的识字小报</h2>
+
+                <div class="form-group">
+                    <label for="theme-input">
+                        <span class="label-icon">🏷️</span>
+                        主题名称
+                    </label>
+                    <div class="theme-input-container">
+                        <input type="text" id="theme-input" class="form-control"
+                               placeholder="输入或选择主题（如：超市、医院、公园）"
+                               list="theme-datalist"
+                               autocomplete="off">
+                        <datalist id="theme-datalist">
+                            <!-- 预定义主题 -->
+                            <option value="超市">超市</option>
+                            <option value="医院">医院</option>
+                            <option value="公园">公园</option>
+                            <option value="学校">学校</option>
+                            <option value="家庭">家庭</option>
+                            <option value="动物园">动物园</option>
+                            <!-- 扩展主题 -->
+                            <option value="水果店">水果店</option>
+                            <option value="玩具店">玩具店</option>
+                            <option value="面包店">面包店</option>
+                            <option value="书店">书店</option>
+                            <option value="餐厅">餐厅</option>
+                            <option value="银行">银行</option>
+                        </datalist>
+                        <button type="button" id="theme-help-btn" class="btn-icon-button" title="主题帮助">
+                            <span>❓</span>
+                        </button>
+                    </div>
+                    <small class="help-text">
+                        可以从列表选择或输入自定义主题。自定义主题将使用通用词汇库。
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="title-input">
+                        <span class="label-icon">✏️</span>
+                        小报标题
+                    </label>
+                    <input type="text" id="title-input" class="form-control"
+                           placeholder="例如：快乐超市、动物世界" maxlength="20">
+                    <small class="help-text">标题建议简洁有趣，吸引孩子注意力</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="api-key-input">
+                        <span class="label-icon">🔑</span>
+                        API Key
+                    </label>
+                    <input type="password" id="api-key-input" class="form-control"
+                           placeholder="请输入你的 Nano Banana Pro API Key">
+                    <small class="help-text">
+                        API Key 将保存在本地浏览器中，不会上传到服务器
+                        <a href="https://kie.ai/api-key" target="_blank">获取 API Key</a>
+                        | <a href="javascript:void(0)" onclick="testApiKey()">测试 API Key</a>
+                    </small>
+                </div>
+
+                <button id="generate-btn" class="btn btn-primary" disabled>
+                    <span class="btn-icon">🚀</span>
+                    生成小报
+                </button>
+            </section>
+
+            <!-- 提示词预览区域 -->
+            <section class="prompt-preview-section" style="display: none;">
+                <h2>👁️ 提示词预览</h2>
+                <div class="preview-controls">
+                    <button id="toggle-prompt-btn" class="btn btn-secondary">
+                        <span class="btn-icon">👁️‍🗨️</span>
+                        <span id="toggle-text">显示提示词</span>
+                    </button>
+                    <button id="copy-prompt-btn" class="btn btn-secondary">
+                        <span class="btn-icon">📋</span>
+                        复制提示词
+                    </button>
+                </div>
+                <div id="prompt-content" class="prompt-content" style="display: none;">
+                    <pre><code id="prompt-text"></code></pre>
+                </div>
+            </section>
+
+            <!-- 生成进度 -->
+            <section id="progress-section" class="progress-section" style="display: none;">
+                <h2>⏳ 正在生成...</h2>
+                <div class="progress-bar">
+                    <div class="progress-fill"></div>
+                </div>
+                <p id="progress-text">正在创建任务...</p>
+            </section>
+
+            <!-- 结果展示区域 -->
+            <section id="result-section" class="result-section" style="display: none;">
+                <h2>🎉 生成完成！</h2>
+                <div class="result-actions">
+                    <button id="download-btn" class="btn btn-success">
+                        <span class="btn-icon">⬇️</span>
+                        下载图片
+                    </button>
+                    <button id="open-new-tab-btn" class="btn btn-secondary">
+                        <span class="btn-icon">🔗</span>
+                        新窗口打开
+                    </button>
+                    <button id="regenerate-btn" class="btn btn-secondary">
+                        <span class="btn-icon">🔄</span>
+                        重新生成
+                    </button>
+                    <button id="new-create-btn" class="btn btn-primary">
+                        <span class="btn-icon">➕</span>
+                        创建新的小报
+                    </button>
+                </div>
+                <div class="image-tips">
+                    <p>💡 <strong>提示：</strong>点击图片可全屏查看 | 图片为竖版A4尺寸，适合打印</p>
+                </div>
+                <div class="image-container">
+                    <img id="result-image" src="" alt="生成的识字小报">
+                    <div class="image-overlay">
+                        <p>🔍 点击图片全屏查看 | ESC 退出</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 错误提示 -->
+            <section id="error-section" class="error-section" style="display: none;">
+                <h2>❌ 出错了</h2>
+                <div class="error-message">
+                    <p id="error-text"></p>
+                    <button id="retry-btn" class="btn btn-primary">
+                        <span class="btn-icon">🔄</span>
+                        重试
+                    </button>
+                </div>
+            </section>
+
+            <!-- 历史记录 -->
+            <section class="history-section">
+                <h2>📚 生成历史</h2>
+                <div id="history-list" class="history-list">
+                    <p class="empty-message">暂无生成记录</p>
+                </div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <p>
+                Made with ❤️ for Kids |
+                Powered by <a href="https://kie.ai" target="_blank">Nano Banana Pro</a>
+            </p>
+        </footer>
+    </div>
+
+    <!-- 图片预览模态框 -->
+    <div id="image-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <img id="modal-image" src="" alt="预览图片">
+        </div>
+    </div>
+
+    <!-- 加载 JavaScript -->
+    <script src="js/vocabulary.js"></script>
+    <script src="js/prompt.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/main.js"></script>
+
+    <script>
+        // 测试 API Key 的辅助函数
+        function testApiKey() {
+            const apiKeyInput = document.getElementById('api-key-input');
+            const apiKey = apiKeyInput.value.trim();
+
+            if (!apiKey) {
+                alert('请先输入 API Key');
+                return;
+            }
+
+            // 检查格式
+            const isValid = NanoBananaAPI.validateApiKey(apiKey);
+
+            if (isValid) {
+                alert('✅ API Key 格式验证通过！\n\n长度: ' + apiKey.length + ' 字符\n前10位: ' + apiKey.substring(0, 10) + '...\n\n如果按钮仍然是灰色的，请确保已输入主题和标题。');
+            } else {
+                alert('❌ API Key 格式验证失败\n\n可能的原因：\n1. 长度不正确（需要 10-200 字符）\n2. 包含不支持的字符\n\n请检查 API Key 是否正确复制。');
+            }
+        }
+
+        // 添加调试功能
+        window.addEventListener('load', function() {
+            // 如果有 URL 参数，自动填充
+            const urlParams = new URLSearchParams(window.location.search);
+            const apiKey = urlParams.get('apikey');
+            if (apiKey) {
+                document.getElementById('api-key-input').value = decodeURIComponent(apiKey);
+                // 触发验证
+                if (window.app) {
+                    window.app.validateInputs();
+                }
+            }
+        });
+    </script>
+</body>
+</html>

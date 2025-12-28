@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .error {
+            color: red;
+            background: #ffebee;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .success {
+            color: green;
+            background: #e8f5e9;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        textarea {
+            width: 100%;
+            height: 100px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        img {
+            max-width: 100%;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>儿童识字小报生成器 - 调试页面</h1>
+
+    <div class="section">
+        <h2>1. 测试词汇库</h2>
+        <input type="text" id="test-theme" placeholder="输入主题测试" value="超市">
+        <button onclick="testVocabulary()">测试词汇生成</button>
+        <div id="vocab-result"></div>
+    </div>
+
+    <div class="section">
+        <h2>2. 测试提示词生成</h2>
+        <input type="text" id="prompt-theme" placeholder="主题" value="超市">
+        <input type="text" id="prompt-title" placeholder="标题" value="快乐超市">
+        <button onclick="testPrompt()">生成提示词</button>
+        <textarea id="prompt-output" readonly></textarea>
+    </div>
+
+    <div class="section">
+        <h2>3. 测试 API 调用</h2>
+        <input type="text" id="api-key" placeholder="输入 API Key" style="width: 100%; margin-bottom: 10px;">
+        <button onclick="testAPI()">测试 API</button>
+        <div id="api-result"></div>
+    </div>
+
+    <div class="section">
+        <h2>4. 完整流程测试</h2>
+        <input type="text" id="full-theme" placeholder="主题" value="超市" style="width: 100%; margin-bottom: 5px;">
+        <input type="text" id="full-title" placeholder="标题" value="快乐超市" style="width: 100%; margin-bottom: 5px;">
+        <input type="text" id="full-api-key" placeholder="API Key" style="width: 100%; margin-bottom: 10px;">
+        <button onclick="testFullFlow()">完整流程测试</button>
+        <div id="full-result"></div>
+    </div>
+
+    <script src="js/vocabulary.js"></script>
+    <script src="js/prompt.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        function testVocabulary() {
+            const theme = document.getElementById('test-theme').value;
+            const resultDiv = document.getElementById('vocab-result');
+
+            try {
+                console.log('测试主题:', theme);
+
+                // 测试获取词汇
+                const vocab = getSmartVocabulary(theme);
+
+                if (vocab) {
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            ✓ 成功获取词汇<br>
+                            核心词汇: ${vocab.core.length} 个<br>
+                            物品词汇: ${vocab.items.length} 个<br>
+                            环境词汇: ${vocab.environment.length} 个
+                        </div>
+                        <pre>${JSON.stringify(vocab, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">✗ 未能获取词汇</div>`;
+                }
+            } catch (error) {
+                console.error('词汇测试错误:', error);
+                resultDiv.innerHTML = `<div class="error">错误: ${error.message}</div>`;
+            }
+        }
+
+        function testPrompt() {
+            const theme = document.getElementById('prompt-theme').value;
+            const title = document.getElementById('prompt-title').value;
+            const output = document.getElementById('prompt-output');
+
+            try {
+                console.log('生成提示词:', { theme, title });
+
+                const generator = new PromptGenerator();
+                const prompt = generator.generatePrompt(theme, title);
+
+                output.value = prompt;
+                console.log('生成的提示词长度:', prompt.length);
+            } catch (error) {
+                console.error('提示词生成错误:', error);
+                output.value = `错误: ${error.message}`;
+            }
+        }
+
+        async function testAPI() {
+            const apiKey = document.getElementById('api-key').value.trim();
+            const resultDiv = document.getElementById('api-result');
+
+            if (!apiKey) {
+                resultDiv.innerHTML = '<div class="error">请输入 API Key</div>';
+                return;
+            }
+
+            resultDiv.innerHTML = '<div>正在测试 API...</div>';
+
+            try {
+                // 创建简单的测试提示词
+                const testPrompt = '请生成一张简单的儿童识字图片，包含一个苹果和汉字"苹果"及拼音"píng guǒ"';
+
+                console.log('测试 API 调用...');
+
+                const api = new NanoBananaAPI(apiKey);
+
+                // 先测试创建任务
+                console.log('步骤 1: 创建任务');
+                const taskId = await api.createTask(testPrompt);
+                console.log('任务 ID:', taskId);
+
+                // 测试查询任务
+                console.log('步骤 2: 查询任务状态');
+                const taskInfo = await api.queryTask(taskId);
+                console.log('任务信息:', taskInfo);
+
+                resultDiv.innerHTML = `
+                    <div class="success">
+                        ✓ API 连接成功！<br>
+                        任务 ID: ${taskId}<br>
+                        任务状态: ${taskInfo.state}
+                    </div>
+                    <pre>${JSON.stringify(taskInfo, null, 2)}</pre>
+                `;
+
+                // 轮询获取结果
+                console.log('步骤 3: 轮询结果...');
+                const finalResult = await api.pollTask(taskId, {
+                    onProgress: (progress) => {
+                        console.log('进度:', progress);
+                        resultDiv.innerHTML += `<br>进度: ${progress.message}`;
+                    }
+                });
+
+                if (finalResult.state === 'success' && finalResult.result) {
+                    resultDiv.innerHTML += `
+                        <div class="success">
+                            <br>✓ 生成成功！<br>
+                            <img src="${finalResult.result.resultUrls[0]}" alt="生成的图片">
+                        </div>
+                    `;
+                }
+
+            } catch (error) {
+                console.error('API 测试错误:', error);
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        ✗ API 测试失败<br>
+                        错误: ${error.message}<br>
+                        错误码: ${error.code || 'N/A'}
+                    </div>
+                `;
+            }
+        }
+
+        async function testFullFlow() {
+            const theme = document.getElementById('full-theme').value;
+            const title = document.getElementById('full-title').value;
+            const apiKey = document.getElementById('full-api-key').value.trim();
+            const resultDiv = document.getElementById('full-result');
+
+            if (!theme || !title || !apiKey) {
+                resultDiv.innerHTML = '<div class="error">请填写所有字段</div>';
+                return;
+            }
+
+            resultDiv.innerHTML = '<div>正在执行完整流程...</div>';
+
+            try {
+                console.log('=== 完整流程测试开始 ===');
+                console.log('输入:', { theme, title });
+
+                // 步骤 1: 生成提示词
+                console.log('\n步骤 1: 生成提示词');
+                const generator = new PromptGenerator();
+                const prompt = generator.generatePrompt(theme, title);
+                console.log('提示词长度:', prompt.length);
+
+                // 步骤 2: 调用 API
+                console.log('\n步骤 2: 调用 API 生成图片');
+                const api = new NanoBananaAPI(apiKey);
+
+                const result = await api.generateImage(prompt, {
+                    onProgress: (progress) => {
+                        console.log('API 进度:', progress);
+                        resultDiv.innerHTML += `<br>${progress.message}`;
+                    }
+                });
+
+                console.log('\nAPI 返回结果:', result);
+
+                if (result.success) {
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            <h3>✓ 生成成功！</h3>
+                            <p>主题: ${theme}</p>
+                            <p>标题: ${title}</p>
+                            <p>任务 ID: ${result.taskId}</p>
+                            <p>耗时: ${result.costTime}ms</p>
+                            <img src="${result.imageUrl}" alt="${title}">
+                            <p><a href="${result.imageUrl}" target="_blank">在新窗口打开图片</a></p>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error">
+                            <h3>✗ 生成失败</h3>
+                            <p>错误: ${result.error}</p>
+                            <p>错误码: ${result.code}</p>
+                        </div>
+                    `;
+                }
+
+            } catch (error) {
+                console.error('完整流程错误:', error);
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <h3>✗ 流程出错</h3>
+                        <p>错误: ${error.message}</p>
+                        <p>错误码: ${error.code || 'N/A'}</p>
+                        <p>错误类型: ${error.constructor.name}</p>
+                        <pre>${error.stack || '无堆栈信息'}</pre>
+                    </div>
+                `;
+            }
+
+            console.log('\n=== 完整流程测试结束 ===');
+        }
+
+        // 页面加载时自动测试词汇库
+        window.onload = function() {
+            testVocabulary();
+        };
+    </script>
+</body>
+</html>

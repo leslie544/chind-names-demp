@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>按钮状态调试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .debug-section {
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .error {
+            color: red;
+            background: #ffebee;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .success {
+            color: green;
+            background: #e8f5e9;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        button:hover:not(:disabled) {
+            background: #0056b3;
+        }
+        #debug-info {
+            background: #fff;
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <h1>生成按钮状态调试</h1>
+
+    <div class="debug-section">
+        <h2>1. 输入测试</h2>
+        <label>主题:</label>
+        <input type="text" id="theme" placeholder="输入主题" value="超市">
+
+        <label>标题:</label>
+        <input type="text" id="title" placeholder="输入标题" value="快乐超市">
+
+        <label>API Key:</label>
+        <input type="text" id="apiKey" placeholder="输入 API Key">
+
+        <button id="generateBtn" onclick="testValidation()">生成小报</button>
+    </div>
+
+    <div class="debug-section">
+        <h2>2. 验证结果</h2>
+        <button onclick="checkValidation()">检查验证状态</button>
+        <button onclick="clearApiKey()">清除 API Key</button>
+        <button onclick="fillTestKey()">填充测试 API Key</button>
+        <div id="debug-info">点击"检查验证状态"查看详细信息</div>
+    </div>
+
+    <script src="js/vocabulary.js"></script>
+    <script src="js/prompt.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        const generateBtn = document.getElementById('generateBtn');
+        const debugInfo = document.getElementById('debug-info');
+
+        // 实时监控输入变化
+        document.getElementById('theme').addEventListener('input', updateButtonState);
+        document.getElementById('title').addEventListener('input', updateButtonState);
+        document.getElementById('apiKey').addEventListener('input', updateButtonState);
+
+        function updateButtonState() {
+            const theme = document.getElementById('theme').value.trim();
+            const title = document.getElementById('title').value.trim();
+            const apiKey = document.getElementById('apiKey').value.trim();
+
+            // 执行验证
+            const generator = new PromptGenerator();
+            const errors = generator.validateInputs(theme, title);
+
+            // API Key 验证
+            if (!apiKey) {
+                errors.push('请输入 API Key');
+            } else if (!NanoBananaAPI.validateApiKey(apiKey)) {
+                errors.push('API Key 格式不正确');
+            }
+
+            // 更新按钮状态
+            generateBtn.disabled = errors.length > 0;
+
+            // 显示调试信息
+            debugInfo.textContent = `当前状态：
+- 主题: "${theme}" (长度: ${theme.length})
+- 标题: "${title}" (长度: ${title.length})
+- API Key: "${apiKey ? apiKey.substring(0, 10) + '...' : ''}" (长度: ${apiKey.length})
+- 验证错误: ${errors.length > 0 ? errors.join(', ') : '无'}
+- 按钮状态: ${generateBtn.disabled ? '禁用' : '启用'}`;
+        }
+
+        function checkValidation() {
+            const theme = document.getElementById('theme').value.trim();
+            const title = document.getElementById('title').value.trim();
+            const apiKey = document.getElementById('apiKey').value.trim();
+
+            debugInfo.innerHTML = '<strong>详细验证信息：</strong><br><br>';
+
+            // 主题验证
+            debugInfo.innerHTML += `1. 主题验证：<br>`;
+            if (!theme) {
+                debugInfo.innerHTML += `<span class="error">❌ 主题为空</span><br>`;
+            } else {
+                debugInfo.innerHTML += `<span class="success">✅ 主题已输入: "${theme}"</span><br>`;
+            }
+
+            // 标题验证
+            debugInfo.innerHTML += `<br>2. 标题验证：<br>`;
+            if (!title) {
+                debugInfo.innerHTML += `<span class="error">❌ 标题为空</span><br>`;
+            } else if (title.length > 20) {
+                debugInfo.innerHTML += `<span class="error">❌ 标题过长 (${title.length} > 20)</span><br>`;
+            } else {
+                debugInfo.innerHTML += `<span class="success">✅ 标题已输入: "${title}" (长度: ${title.length})</span><br>`;
+            }
+
+            // API Key 验证
+            debugInfo.innerHTML += `<br>3. API Key 验证：<br>`;
+            if (!apiKey) {
+                debugInfo.innerHTML += `<span class="error">❌ API Key 为空</span><br>`;
+            } else {
+                debugInfo.innerHTML += `API Key 长度: ${apiKey.length}<br>`;
+                debugInfo.innerHTML += `前10个字符: ${apiKey.substring(0, 10)}<br>`;
+
+                const isValid = NanoBananaAPI.validateApiKey(apiKey);
+                if (isValid) {
+                    debugInfo.innerHTML += `<span class="success">✅ API Key 格式验证通过</span><br>`;
+                } else {
+                    debugInfo.innerHTML += `<span class="error">❌ API Key 格式验证失败</span><br>`;
+                    debugInfo.innerHTML += `支持的格式：10-200个字符，可包含字母、数字、-、_<br>`;
+                }
+            }
+
+            // 词汇库检查
+            debugInfo.innerHTML += `<br>4. 词汇库检查：<br>`;
+            const vocab = getSmartVocabulary(theme);
+            if (vocab) {
+                debugInfo.innerHTML += `<span class="success">✅ 找到词汇库 (核心: ${vocab.core.length}, 物品: ${vocab.items.length}, 环境: ${vocab.environment.length})</span><br>`;
+            } else {
+                debugInfo.innerHTML += `<span class="error">❌ 词汇库获取失败</span><br>`;
+            }
+
+            // 最终状态
+            updateButtonState();
+        }
+
+        function testValidation() {
+            const errors = [];
+            const theme = document.getElementById('theme').value.trim();
+            const title = document.getElementById('title').value.trim();
+            const apiKey = document.getElementById('apiKey').value.trim();
+
+            if (!theme) errors.push('请输入主题');
+            if (!title) errors.push('请输入标题');
+            if (!apiKey) errors.push('请输入 API Key');
+
+            if (errors.length > 0) {
+                alert('验证失败:\n' + errors.join('\n'));
+            } else {
+                alert('验证通过！可以生成图片了。');
+            }
+        }
+
+        function clearApiKey() {
+            document.getElementById('apiKey').value = '';
+            updateButtonState();
+        }
+
+        function fillTestKey() {
+            // 填充一个测试用的假 API Key（仅用于测试验证逻辑）
+            document.getElementById('apiKey').value = 'test_api_key_12345678901234567890';
+            updateButtonState();
+        }
+
+        // 页面加载时检查状态
+        window.onload = function() {
+            updateButtonState();
+        };
+    </script>
+</body>
+</html>

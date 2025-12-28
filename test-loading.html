@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模块加载测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+    </style>
+</head>
+<body>
+    <h1>JavaScript 模块加载测试</h1>
+    <div id="status"></div>
+
+    <!-- 加载所有 JavaScript 文件 -->
+    <script src="js/vocabulary.js"></script>
+    <script>
+        updateStatus('vocabulary.js', '检查 vocabulary.js...');
+        setTimeout(() => {
+            if (typeof window.getSmartVocabulary !== 'undefined') {
+                updateStatus('vocabulary.js', '✅ vocabulary.js 加载成功', 'success');
+                console.log('getSmartVocabulary 可用');
+            } else {
+                updateStatus('vocabulary.js', '❌ vocabulary.js 加载失败', 'error');
+            }
+        }, 100);
+    </script>
+
+    <script src="js/prompt.js"></script>
+    <script>
+        updateStatus('prompt.js', '检查 prompt.js...');
+        setTimeout(() => {
+            if (typeof window.PromptGenerator !== 'undefined') {
+                updateStatus('prompt.js', '✅ prompt.js 加载成功', 'success');
+                try {
+                    const generator = new window.PromptGenerator();
+                    console.log('PromptGenerator 实例化成功');
+                } catch (e) {
+                    updateStatus('prompt.js', '❌ PromptGenerator 实例化失败: ' + e.message, 'error');
+                }
+            } else {
+                updateStatus('prompt.js', '❌ prompt.js 加载失败', 'error');
+            }
+        }, 200);
+    </script>
+
+    <script src="js/api.js"></script>
+    <script>
+        updateStatus('api.js', '检查 api.js...');
+        setTimeout(() => {
+            if (typeof window.NanoBananaAPI !== 'undefined') {
+                updateStatus('api.js', '✅ api.js 加载成功', 'success');
+            } else {
+                updateStatus('api.js', '❌ api.js 加载失败', 'error');
+            }
+        }, 300);
+    </script>
+
+    <script src="js/main.js"></script>
+    <script>
+        updateStatus('main.js', '检查 main.js...');
+        setTimeout(() => {
+            if (typeof window.app !== 'undefined') {
+                updateStatus('main.js', '✅ main.js 加载成功，应用已初始化', 'success');
+            } else {
+                updateStatus('main.js', '❌ main.js 加载失败', 'error');
+            }
+        }, 400);
+    </script>
+
+    <script>
+        function updateStatus(module, message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            const div = document.createElement('div');
+            div.className = `status ${type}`;
+            div.innerHTML = `<strong>${module}:</strong> ${message}`;
+            statusDiv.appendChild(div);
+        }
+
+        // 测试完整功能
+        setTimeout(() => {
+            updateStatus('功能测试', '测试完整功能...', 'info');
+
+            try {
+                const generator = new window.PromptGenerator();
+                const prompt = generator.generatePrompt('测试', '测试标题');
+                updateStatus('功能测试', '✅ 提示词生成成功', 'success');
+                console.log('生成的提示词长度:', prompt.length);
+            } catch (e) {
+                updateStatus('功能测试', '❌ 功能测试失败: ' + e.message, 'error');
+                console.error('详细错误:', e);
+            }
+        }, 1000);
+
+        // 清理控制台
+        console.clear();
+        console.log('=== 模块加载测试开始 ===');
+    </script>
+</body>
+</html>
